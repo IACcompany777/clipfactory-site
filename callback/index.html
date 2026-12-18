@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClipFactory — подключение TikTok</title>
+<style>body{font-family:system-ui,Segoe UI,Roboto,sans-serif;max-width:600px;margin:60px auto;padding:0 20px;line-height:1.6}</style></head><body>
+<h1>Подключение TikTok…</h1>
+<p>Возвращаю вас в ClipFactory на этом компьютере. Если ничего не произошло, убедитесь, что ClipFactory запущен, и нажмите ссылку:</p>
+<p><a id="go" href="#">Открыть ClipFactory</a></p>
+<script>
+  // Код авторизации TikTok передаётся только в локальный ClipFactory на этом компьютере.
+  var target = "http://127.0.0.1:5000/tiktok/callback" + location.search;
+  document.getElementById("go").href = target;
+  if (location.search) location.replace(target);
+</script>
+</body></html>
