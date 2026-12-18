@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>ClipFactory</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✂️</text></svg>">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b0b12; color: #fff;
+    font-family: "Segoe UI", system-ui, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
+  .big { font-size: 60px; } h2 { margin: 10px 0; } p { color: #9aa0b4; max-width: 340px; margin: 8px auto; }
+  button { margin-top: 16px; padding: 14px 22px; font-size: 16px; font-weight: 700; color: #fff; border: 0; border-radius: 14px;
+    background: linear-gradient(100deg, #fe2c55, #ff6a3d, #ffb547); }
+</style>
+</head>
+<body>
+<div id="box"><div class="big">✂️</div><h2>ClipFactory</h2><p>Подключаюсь к компьютеру…</p></div>
+<script>
+// Ключ доступа приходит после «#» (он не отправляется на сервер GitHub) и запоминается в этом браузере.
+const h = new URLSearchParams(location.hash.slice(1));
+if (h.get("key")) { localStorage.cfkey = h.get("key"); history.replaceState(null, "", location.pathname); }
+const key = localStorage.cfkey;
+const box = document.getElementById("box");
+const show = (icon, title, text, retry) => {
+  box.innerHTML = `<div class="big">${icon}</div><h2>${title}</h2><p>${text}</p>` + (retry ? `<button onclick="location.reload()">Попробовать снова</button>` : "");
+};
+async function go() {
+  if (!key) return show("🔒", "Нужна ссылка с компьютера", "Открой ClipFactory на компьютере → ⚙️ Настройки → «Доступ с телефона» и отсканируй QR-код.");
+  let t;
+  try {
+    const r = await fetch("https://api.github.com/repos/IACcompany777/clipfactory-site/contents/go/target.json?t=" + Date.now(),
+                          { headers: { Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+    t = await r.json();
+  } catch { return show("📡", "Нет интернета", "Проверь подключение и попробуй ещё раз.", true); }
+  if (!t || !t.online || !t.url) return show("💤", "Компьютер не в сети", "Включи компьютер и запусти ClipFactory (файл start.bat) — ссылка заработает сама.", true);
+  try {
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 8000);
+    await fetch(t.url + "/ping", { signal: ctl.signal, cache: "no-store" });
+  } catch { return show("💤", "Компьютер не отвечает", "Похоже, ClipFactory на компьютере закрыт или компьютер спит.", true); }
+  location.replace(t.url + "/enter?key=" + encodeURIComponent(key));
+}
+go();
+</script>
+</body>
+</html>
