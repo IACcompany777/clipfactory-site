@@ -20,10 +20,10 @@
 <div id="box"><div class="big">✂️</div><h2>ClipFactory</h2><p>Подключаюсь к компьютеру…</p></div>
 <script>
 // Ключ доступа приходит после «#» (он не отправляется на сервер GitHub) и запоминается в этом браузере.
+const saving = new URLSearchParams(location.search).has("save");
 const h = new URLSearchParams(location.hash.slice(1));
 if (h.get("key")) { localStorage.cfkey = h.get("key"); history.replaceState(null, "", location.pathname); }
 const key = localStorage.cfkey;
-const saving = new URLSearchParams(location.search).has("save");
 const box = document.getElementById("box");
 const show = (icon, title, text, retry) => {
   box.innerHTML = `<div class="big">${icon}</div><h2>${title}</h2><p>${text}</p>` + (retry ? `<button onclick="location.reload()">Попробовать снова</button>` : "");
