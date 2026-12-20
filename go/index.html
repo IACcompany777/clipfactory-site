@@ -27,19 +27,38 @@ const box = document.getElementById("box");
 const show = (icon, title, text, retry) => {
   box.innerHTML = `<div class="big">${icon}</div><h2>${title}</h2><p>${text}</p>` + (retry ? `<button onclick="location.reload()">Попробовать снова</button>` : "");
 };
-async function go() {
+// Канал для «Разбудить» считается из ключа: без ключа его не узнать. Сам ключ никуда не отправляется.
+async function wake() {
+  const btn = document.querySelector("button"); btn.disabled = true;
+  try {
+    const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("wake:" + key));
+    const id = [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+    const r = await fetch("https://ntfy.sh/cfwake-" + id, { method: "POST", body: "wake" });
+    if (!r.ok) throw 0;
+  } catch { btn.disabled = false; btn.textContent = "Не отправилось, нажми ещё раз"; return; }
+  show("⏰", "Бужу компьютер", "Он проснётся в течение 15 минут. Страницу можно закрыть: придёт уведомление. Если оставить открытой, сайт откроется сам.");
+  setInterval(() => go(true), 60000);
+}
+async function go(quiet) {
   if (!key) return show("🔒", "Нужна ссылка с компьютера", "Открой ClipFactory на компьютере → ⚙️ Настройки → «Доступ с телефона» и отсканируй QR-код.");
+  const fail = (...a) => { if (!quiet) show(...a); };
   let t;
   try {
     const r = await fetch("https://api.github.com/repos/IACcompany777/clipfactory-site/contents/go/target.json?t=" + Date.now(),
                           { headers: { Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
     t = await r.json();
-  } catch { return show("📡", "Нет интернета", "Проверь подключение и попробуй ещё раз.", true); }
-  if (!t || !t.online || !t.url) return show("💤", "Компьютер не в сети", "Включи компьютер и запусти ClipFactory (файл start.bat) — ссылка заработает сама.", true);
+  } catch { return fail("📡", "Нет интернета", "Проверь подключение и попробуй ещё раз.", true); }
+  if (t && t.sleeping) {
+    if (quiet) return;
+    show("😴", "Компьютер спит", "Нажми, и он проснётся, когда в следующий раз проверит связь: до 15 минут.");
+    const b = document.createElement("button"); b.textContent = "⏰ Разбудить"; b.onclick = wake; box.append(b);
+    return;
+  }
+  if (!t || !t.online || !t.url) return fail("💤", "Компьютер не в сети", "Включи компьютер и запусти ClipFactory (файл start.bat) — ссылка заработает сама.", true);
   try {
     const ctl = new AbortController(); setTimeout(() => ctl.abort(), 8000);
     await fetch(t.url + "/ping", { signal: ctl.signal, cache: "no-store" });
-  } catch { return show("💤", "Компьютер не отвечает", "Похоже, ClipFactory на компьютере закрыт или компьютер спит.", true); }
+  } catch { return fail("💤", "Компьютер не отвечает", "Похоже, ClipFactory на компьютере закрыт или компьютер спит.", true); }
   location.replace(t.url + "/enter?key=" + encodeURIComponent(key));
 }
 go();
